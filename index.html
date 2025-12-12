@@ -2,690 +2,1061 @@
 <html lang="zh-Hans">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>第 6 号观察室 (Room 6 Observation)</title>
 
-  <!-- Tailwind -->
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- FontAwesome -->
+  <!-- Font Awesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 
   <style>
     :root{
       --bg:#050505;
-      --violet:#6D28D9;
+      --purple:#6D28D9;
       --cyan:#00F0FF;
       --pink:#FF003C;
       --green:#39FF14;
-      --ink:#B6B6B6;
-      --ink2:#7a7a7a;
-      --danger:#ff2a2a;
       --glass: rgba(255,255,255,.06);
-      --shadow: rgba(0,0,0,.7);
+      --glass2: rgba(0,240,255,.09);
     }
 
-    html,body{height:100%; background:var(--bg); color:var(--ink); overflow-x:hidden;}
+    html,body{height:100%}
     body{
+      margin:0;
+      background: var(--bg);
+      color: rgba(255,255,255,.85);
       font-family: "Courier Prime", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-      position:relative;
+      overflow-x:hidden;
     }
-    .titleFont{font-family:"Oswald","Impact",system-ui,sans-serif; letter-spacing:.08em;}
 
-    /* ---- Noise SVG overlay (subtle) ---- */
-    .noise{
-      pointer-events:none;
+    /* ===== Global Atmosphere: Noise + Scanlines + Vignette ===== */
+    .atmo::before{
+      content:"";
       position:fixed; inset:0;
-      opacity:.12;
-      mix-blend-mode:overlay;
-      z-index:30;
+      pointer-events:none;
+      opacity:.18;
       background:
-        url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="260" height="260"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/></filter><rect width="260" height="260" filter="url(%23n)" opacity=".8"/></svg>');
-      background-size:260px 260px;
-      animation: noiseShift 1.2s steps(2) infinite;
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+      mix-blend-mode: overlay;
+      filter: contrast(120%) brightness(90%);
+      animation: noiseJitter 1.2s steps(2,end) infinite;
     }
-    @keyframes noiseShift{0%{transform:translate3d(0,0,0)}25%{transform:translate3d(-1%,1%,0)}50%{transform:translate3d(1%,-1%,0)}75%{transform:translate3d(1%,1%,0)}100%{transform:translate3d(0,0,0)}}
-
-    /* ---- Scanlines + vignette ---- */
-    .scanlines{
+    .atmo::after{
+      content:"";
+      position:fixed; inset:-20px;
       pointer-events:none;
-      position:fixed; inset:0;
-      z-index:40;
       background:
+        radial-gradient(ellipse at center, rgba(0,0,0,0) 35%, rgba(0,0,0,.65) 75%, rgba(0,0,0,.92) 100%),
         repeating-linear-gradient(
           to bottom,
-          rgba(255,255,255,.03) 0px,
-          rgba(255,255,255,.03) 1px,
-          rgba(0,0,0,0) 3px,
-          rgba(0,0,0,0) 6px
+          rgba(255,255,255,.06) 0px,
+          rgba(255,255,255,.06) 1px,
+          rgba(0,0,0,0) 2px,
+          rgba(0,0,0,0) 5px
         );
-      mix-blend-mode:overlay;
-      opacity:.35;
-      animation: scanFlicker 3.8s infinite;
+      opacity:.65;
+      mix-blend-mode: multiply;
     }
-    @keyframes scanFlicker{
-      0%,100%{opacity:.32; filter:contrast(1) brightness(1)}
-      50%{opacity:.42; filter:contrast(1.15) brightness(1.05)}
-      60%{opacity:.28}
-    }
-
-    .vignette{
-      pointer-events:none;
-      position:fixed; inset:0;
-      z-index:45;
-      background: radial-gradient(ellipse at center, rgba(0,0,0,0) 35%, rgba(0,0,0,.65) 75%, rgba(0,0,0,.92) 100%);
+    @keyframes noiseJitter{
+      0%{transform:translate(0,0)}
+      25%{transform:translate(-1px,1px)}
+      50%{transform:translate(1px,-1px)}
+      75%{transform:translate(2px,0px)}
+      100%{transform:translate(0,0)}
     }
 
-    /* ---- CRT wobble / subtle chromatic aberration for whole app ---- */
-    #app{
+    /* ===== CRT Tint / Flicker ===== */
+    .crt{
       position:relative;
-      z-index:10;
-      will-change: transform, filter;
-      filter: saturate(1.05) contrast(1.05);
-      animation: crtBreath 6.5s ease-in-out infinite;
-      transform-origin:center;
+      filter: saturate(120%) contrast(112%);
     }
-    @keyframes crtBreath{
-      0%,100%{transform:translateZ(0) scale(1); filter:saturate(1.05) contrast(1.05) brightness(1)}
-      45%{transform:translateZ(0) scale(1.002); filter:saturate(1.1) contrast(1.08) brightness(1.02)}
-      55%{transform:translateZ(0) scale(0.998); filter:saturate(1.05) contrast(1.05) brightness(1)}
+    .crtGlow{
+      text-shadow:
+        0 0 10px rgba(0,240,255,.18),
+        0 0 18px rgba(109,40,217,.12),
+        0 0 28px rgba(255,0,60,.08);
     }
+    @keyframes flicker{
+      0%, 100%{opacity:1}
+      48%{opacity:.98}
+      50%{opacity:.88}
+      52%{opacity:1}
+      70%{opacity:.96}
+      72%{opacity:.9}
+      74%{opacity:1}
+    }
+    .flicker{animation:flicker 3.8s infinite}
 
-    /* ---- Cursor glow trail (difference blend mode) ---- */
-    .cursorDot, .cursorTrail{
-      pointer-events:none;
-      position:fixed;
-      z-index:60;
-      mix-blend-mode:difference;
-      border-radius:999px;
-      transform:translate(-50%,-50%);
-      will-change: transform, opacity;
-    }
-    .cursorDot{
-      width:14px; height:14px;
-      background:rgba(255,255,255,.9);
-      box-shadow: 0 0 16px rgba(255,255,255,.8);
-      opacity:.9;
-    }
-    .cursorTrail{
-      width:34px; height:34px;
-      border:1px solid rgba(255,255,255,.85);
-      box-shadow: 0 0 30px rgba(255,255,255,.35);
-      opacity:.25;
-      filter: blur(.2px);
-    }
-
-    /* ---- Glitch text (RGB split) ---- */
+    /* ===== Glitch Text ===== */
     .glitch{
       position:relative;
-      text-shadow:
-        1px 0 0 rgba(0,240,255,.85),
-        -1px 0 0 rgba(255,0,60,.65);
-      filter: drop-shadow(0 0 18px rgba(109,40,217,.35));
+      display:inline-block;
+      font-family:"Oswald", system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+      letter-spacing:.08em;
+      text-transform:uppercase;
     }
-    .glitch::before,
-    .glitch::after{
-      content: attr(data-text);
-      position:absolute;
-      left:0; top:0;
+    .glitch::before,.glitch::after{
+      content:attr(data-text);
+      position:absolute; left:0; top:0;
       width:100%;
       overflow:hidden;
       clip-path: inset(0 0 0 0);
-      opacity:.75;
+      opacity:.9;
+      mix-blend-mode: screen;
+      pointer-events:none;
     }
     .glitch::before{
-      transform: translate(1px,0);
-      color: var(--cyan);
-      mix-blend-mode: screen;
+      transform: translate(-2px,0);
+      text-shadow: 2px 0 var(--cyan);
       animation: glitchTop 2.2s infinite linear alternate-reverse;
-      text-shadow: none;
     }
     .glitch::after{
-      transform: translate(-1px,0);
-      color: var(--pink);
-      mix-blend-mode: screen;
-      animation: glitchBot 1.6s infinite linear alternate-reverse;
-      text-shadow: none;
+      transform: translate(2px,0);
+      text-shadow: -2px 0 var(--pink);
+      animation: glitchBot 1.9s infinite linear alternate-reverse;
     }
     @keyframes glitchTop{
-      0%{clip-path: inset(0 0 90% 0); transform:translate(1px,-1px)}
-      12%{clip-path: inset(0 0 72% 0); transform:translate(2px,0)}
-      25%{clip-path: inset(0 0 55% 0); transform:translate(-1px,1px)}
-      50%{clip-path: inset(0 0 35% 0); transform:translate(3px,-1px)}
-      72%{clip-path: inset(0 0 78% 0); transform:translate(-2px,0)}
-      100%{clip-path: inset(0 0 92% 0); transform:translate(1px,1px)}
+      0%{clip-path: inset(0 0 85% 0); transform:translate(-2px,-1px)}
+      10%{clip-path: inset(10% 0 70% 0); transform:translate(-4px,0)}
+      20%{clip-path: inset(0 0 60% 0); transform:translate(2px,-1px)}
+      30%{clip-path: inset(15% 0 55% 0); transform:translate(-2px,1px)}
+      40%{clip-path: inset(0 0 78% 0); transform:translate(3px,0)}
+      50%{clip-path: inset(20% 0 58% 0); transform:translate(-3px,0)}
+      60%{clip-path: inset(8% 0 72% 0); transform:translate(0,-1px)}
+      70%{clip-path: inset(0 0 65% 0); transform:translate(-5px,1px)}
+      80%{clip-path: inset(18% 0 60% 0); transform:translate(2px,0)}
+      90%{clip-path: inset(0 0 80% 0); transform:translate(-2px,-1px)}
+      100%{clip-path: inset(12% 0 68% 0); transform:translate(-4px,0)}
     }
     @keyframes glitchBot{
-      0%{clip-path: inset(85% 0 0 0); transform:translate(-2px,1px)}
-      18%{clip-path: inset(60% 0 0 0); transform:translate(-1px,0)}
-      38%{clip-path: inset(70% 0 0 0); transform:translate(2px,-1px)}
-      62%{clip-path: inset(45% 0 0 0); transform:translate(-3px,1px)}
-      100%{clip-path: inset(80% 0 0 0); transform:translate(1px,0)}
+      0%{clip-path: inset(80% 0 0 0); transform:translate(2px,1px)}
+      10%{clip-path: inset(65% 0 12% 0); transform:translate(4px,0)}
+      20%{clip-path: inset(72% 0 6% 0); transform:translate(-2px,1px)}
+      30%{clip-path: inset(60% 0 22% 0); transform:translate(2px,-1px)}
+      40%{clip-path: inset(75% 0 5% 0); transform:translate(-3px,0)}
+      50%{clip-path: inset(62% 0 18% 0); transform:translate(3px,1px)}
+      60%{clip-path: inset(78% 0 4% 0); transform:translate(0,1px)}
+      70%{clip-path: inset(58% 0 25% 0); transform:translate(5px,0)}
+      80%{clip-path: inset(70% 0 10% 0); transform:translate(-2px,1px)}
+      90%{clip-path: inset(76% 0 6% 0); transform:translate(2px,0)}
+      100%{clip-path: inset(62% 0 18% 0); transform:translate(4px,1px)}
     }
 
-    /* ---- Blink ---- */
-    .blink{ animation: blink 1s steps(2) infinite; }
-    @keyframes blink{ 50%{opacity:.1} }
-
-    /* ---- Typewriter caret ---- */
-    .caret::after{
-      content:"";
-      display:inline-block;
-      width:10px;
-      height:1.1em;
-      margin-left:6px;
-      background:rgba(0,240,255,.9);
-      box-shadow: 0 0 12px rgba(0,240,255,.55);
-      animation: caretBlink .9s steps(2) infinite;
-      vertical-align: -2px;
-    }
-    @keyframes caretBlink{ 50%{opacity:.05} }
-
-    /* ---- Buttons ---- */
-    .neonBtn{
-      position:relative;
-      border:1px solid rgba(0,240,255,.6);
-      box-shadow:
-        0 0 0 1px rgba(109,40,217,.35),
-        0 0 24px rgba(0,240,255,.12),
-        inset 0 0 20px rgba(0,240,255,.08);
-      background: linear-gradient(180deg, rgba(0,240,255,.10), rgba(109,40,217,.08));
-      transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
-    }
-    .neonBtn:hover{
-      transform: translateY(-1px);
-      box-shadow:
-        0 0 0 1px rgba(0,240,255,.85),
-        0 0 42px rgba(0,240,255,.22),
-        0 0 70px rgba(109,40,217,.12),
-        inset 0 0 26px rgba(0,240,255,.14);
-      filter: brightness(1.08);
-    }
-    .neonBtn:active{transform: translateY(0); filter: brightness(.98);}
-
-    .dangerBtn{
-      border:1px solid rgba(255,42,42,.7);
-      background: linear-gradient(180deg, rgba(255,0,60,.15), rgba(0,0,0,.2));
-      box-shadow:
-        0 0 0 1px rgba(255,0,60,.25),
-        0 0 30px rgba(255,0,60,.16),
-        inset 0 0 24px rgba(255,0,60,.10);
-      transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
-    }
-    .dangerBtn:hover{
-      transform: translateY(-1px);
-      box-shadow:
-        0 0 0 1px rgba(255,42,42,.9),
-        0 0 44px rgba(255,0,60,.22),
-        inset 0 0 30px rgba(255,0,60,.12);
-      filter: brightness(1.1);
-    }
-    .dangerBtn:active{transform: translateY(0); filter: brightness(.98);}
-
-    /* ---- Header ticker ---- */
-    .ticker{
+    /* ===== Marquee ===== */
+    .marquee{
       position:relative;
       overflow:hidden;
-      border:1px solid rgba(255,0,60,.25);
-      background: rgba(255,0,60,.06);
-    }
-    .ticker > div{
-      display:inline-block;
       white-space:nowrap;
+    }
+    .marquee span{
+      display:inline-block;
       padding-left:100%;
       animation: marquee 12s linear infinite;
-      text-shadow: 0 0 16px rgba(255,0,60,.25);
+      color: rgba(255,0,60,.85);
+      text-shadow: 0 0 12px rgba(255,0,60,.25);
+      letter-spacing:.18em;
+      font-weight:700;
     }
     @keyframes marquee{
       0%{transform:translateX(0)}
       100%{transform:translateX(-100%)}
     }
 
-    /* ---- Subject cards ---- */
-    .subjectCard{
-      position:relative;
-      border:1px solid rgba(255,255,255,.09);
-      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.15));
-      box-shadow: 0 12px 38px rgba(0,0,0,.55);
-      overflow:hidden;
-      isolation:isolate;
-      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, filter .18s ease;
+    /* ===== Intro ===== */
+    .rec{
+      display:flex;
+      gap:.5rem;
+      align-items:center;
+      font-weight:700;
+      letter-spacing:.14em;
+      color: rgba(255,255,255,.75);
+      text-transform:uppercase;
     }
-    .subjectCard::before{
+    .recDot{
+      width:.6rem; height:.6rem;
+      border-radius:999px;
+      background: var(--pink);
+      box-shadow: 0 0 12px rgba(255,0,60,.55);
+      animation: recBlink 1s infinite steps(1,end);
+    }
+    @keyframes recBlink{
+      0%, 55%{opacity:1}
+      56%, 100%{opacity:.15}
+    }
+
+    .typeCursor{
+      display:inline-block;
+      width:.6ch;
+      margin-left:.25ch;
+      background: rgba(0,240,255,.8);
+      box-shadow: 0 0 10px rgba(0,240,255,.35);
+      animation: cursorBlink .9s steps(1,end) infinite;
+    }
+    @keyframes cursorBlink{
+      0%,50%{opacity:1}
+      51%,100%{opacity:0}
+    }
+
+    .neonBtn{
+      border: 1px solid rgba(0,240,255,.45);
+      box-shadow:
+        0 0 0 1px rgba(109,40,217,.25),
+        0 0 18px rgba(0,240,255,.12),
+        inset 0 0 18px rgba(0,240,255,.06);
+      background: rgba(0,240,255,.05);
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+    .neonBtn:hover{
+      transform: translateY(-1px);
+      background: rgba(0,240,255,.08);
+      box-shadow:
+        0 0 0 1px rgba(255,0,60,.18),
+        0 0 26px rgba(0,240,255,.18),
+        inset 0 0 22px rgba(255,0,60,.06);
+    }
+    .neonBtn:active{transform: translateY(1px) scale(.99)}
+
+    /* ===== Cards ===== */
+    .glass{
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+      border: 1px solid rgba(255,255,255,.12);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .card{
+      position:relative;
+      overflow:hidden;
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+    .card::before{
       content:"";
       position:absolute; inset:-1px;
-      background: radial-gradient(600px 120px at 20% 10%, rgba(0,240,255,.18), transparent 50%),
-                  radial-gradient(500px 120px at 80% 85%, rgba(109,40,217,.20), transparent 50%);
-      opacity:.8;
-      z-index:0;
+      background:
+        radial-gradient(120px 80px at 15% 15%, rgba(0,240,255,.18), rgba(0,0,0,0) 60%),
+        radial-gradient(120px 80px at 85% 85%, rgba(109,40,217,.18), rgba(0,0,0,0) 60%);
+      opacity:.0;
+      transition: opacity .18s ease;
       pointer-events:none;
     }
-    .subjectCard:hover{
-      transform: translateY(-3px);
+    .card:hover{
+      transform: translateY(-2px);
       border-color: rgba(0,240,255,.35);
-      box-shadow: 0 16px 58px rgba(0,0,0,.65), 0 0 28px rgba(0,240,255,.08);
-      filter: brightness(1.06);
+      box-shadow: 0 0 0 1px rgba(0,240,255,.12), 0 0 30px rgba(0,240,255,.08);
     }
-    .cardInner{position:relative; z-index:1;}
-    .blurIcon{
-      filter: blur(2px) contrast(1.15);
-      opacity:.55;
-      transition: filter .18s ease, opacity .18s ease, transform .18s ease;
-    }
-    .subjectCard:hover .blurIcon{filter: blur(.2px) contrast(1.2); opacity:.92; transform: scale(1.05);}
-
-    .cardMeta{
-      max-height:0;
+    .card:hover::before{opacity:1}
+    .card .meta{
       opacity:0;
       transform: translateY(6px);
-      transition: max-height .28s ease, opacity .22s ease, transform .22s ease;
-      overflow:hidden;
+      transition: opacity .18s ease, transform .18s ease;
     }
-    .subjectCard:hover .cardMeta{
-      max-height:160px;
+    .card:hover .meta{
       opacity:1;
       transform: translateY(0);
     }
-
-    .tag{
-      border:1px solid rgba(0,240,255,.25);
-      background: rgba(0,240,255,.06);
-      color: rgba(0,240,255,.95);
-      text-shadow: 0 0 14px rgba(0,240,255,.22);
+    .card .blurIcon{
+      filter: blur(1.2px) contrast(115%);
+      opacity:.65;
+      transition: opacity .18s ease, filter .18s ease, transform .18s ease;
+    }
+    .card:hover .blurIcon{
+      opacity:.95;
+      filter: blur(.0px) contrast(130%);
+      transform: scale(1.05);
     }
 
-    /* ---- Icy (S-07) signal loss glitch card ---- */
-    .signalLoss{
+    /* ===== S-07 Lost Signal (special) ===== */
+    .lost-signal{
       position:relative;
+      isolation:isolate;
     }
-    .signalLoss::after{
+    .lost-signal::after{
+      content:"";
+      position:absolute; inset:-20px;
+      pointer-events:none;
+      background:
+        repeating-linear-gradient(to bottom,
+          rgba(0,0,0,0) 0px,
+          rgba(0,0,0,0) 6px,
+          rgba(0,240,255,.08) 7px,
+          rgba(0,0,0,0) 8px
+        ),
+        linear-gradient(120deg, rgba(255,0,60,.10), rgba(0,240,255,.08), rgba(109,40,217,.08));
+      mix-blend-mode: screen;
+      opacity:.35;
+      animation: signalDrop 2.2s infinite steps(2,end);
+    }
+    .lost-signal::before{
       content:"SIGNAL LOST";
       position:absolute;
       right:10px; top:10px;
-      font-size:11px;
-      letter-spacing:.22em;
-      color: rgba(255,0,60,.9);
-      text-shadow: 0 0 14px rgba(255,0,60,.35);
+      font-family:"Courier Prime", monospace;
+      font-size:.7rem;
+      letter-spacing:.18em;
+      padding:.25rem .5rem;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(0,0,0,.35);
+      color: rgba(0,240,255,.85);
+      text-shadow: 0 0 10px rgba(0,240,255,.2);
+      transform: rotate(-2deg);
       opacity:.0;
-      transform: translateY(-4px);
-      transition: opacity .2s ease, transform .2s ease;
-      z-index:2;
+      animation: lostTag 1.4s infinite;
+      z-index:3;
     }
-    .signalLoss:hover::after{opacity:.9; transform: translateY(0);}
-    .signalLoss .staticBars{
-      position:absolute; inset:0;
+    @keyframes lostTag{
+      0%,30%{opacity:0}
+      31%,70%{opacity:1}
+      71%,100%{opacity:.1}
+    }
+    @keyframes signalDrop{
+      0%{transform:translate(0,0) skewX(0deg)}
+      20%{transform:translate(-2px,1px) skewX(-2deg)}
+      40%{transform:translate(1px,-1px) skewX(2deg)}
+      60%{transform:translate(3px,0px) skewX(-3deg)}
+      80%{transform:translate(-1px,2px) skewX(3deg)}
+      100%{transform:translate(0,0) skewX(0deg)}
+    }
+
+    /* ===== Evidence ===== */
+    .evidence{
+      width:64px; height:64px;
+      border-radius:999px;
+      display:grid; place-items:center;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04);
+      box-shadow: 0 0 0 1px rgba(0,240,255,.07), 0 0 22px rgba(109,40,217,.08);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .evidence:hover{
+      transform: scale(1.08);
+      border-color: rgba(0,240,255,.35);
+      box-shadow: 0 0 0 1px rgba(0,240,255,.12), 0 0 34px rgba(0,240,255,.14);
+    }
+
+    /* ===== Mouse Trail (difference blend, inverted feel) ===== */
+    .trailDot{
+      position:fixed;
+      width:14px; height:14px;
+      border-radius:999px;
       pointer-events:none;
-      background:
-        repeating-linear-gradient(
-          to bottom,
-          rgba(255,255,255,.06) 0px,
-          rgba(255,255,255,.06) 2px,
-          rgba(0,0,0,0) 5px,
-          rgba(0,0,0,0) 10px
-        );
-      opacity:.0;
-      mix-blend-mode:overlay;
-      z-index:1;
-      animation: staticRoll 1.1s steps(2) infinite;
-      transition: opacity .2s ease;
+      background: rgba(255,255,255,.9);
+      mix-blend-mode: difference;
+      filter: blur(.2px);
+      box-shadow: 0 0 18px rgba(255,255,255,.22);
+      transform: translate(-50%,-50%);
+      opacity:.9;
+      z-index: 70;
     }
-    .signalLoss:hover .staticBars{opacity:.55;}
-    @keyframes staticRoll{
-      0%{transform:translateY(0)}
-      100%{transform:translateY(14px)}
+
+    /* ===== Flash Transition ===== */
+    .flash{
+      position:fixed; inset:0;
+      pointer-events:none;
+      background:white;
+      opacity:0;
+      z-index: 80;
+      transition: opacity .24s ease;
     }
-    .signalLoss:hover{
-      animation: cardGlitch .55s infinite steps(2);
+    .flash.on{opacity:1}
+
+    /* ===== Destroy Sequence ===== */
+    .shaking{
+      animation: shake .08s infinite linear;
     }
-    @keyframes cardGlitch{
+    @keyframes shake{
       0%{transform:translate(0,0)}
-      25%{transform:translate(2px,-1px)}
-      50%{transform:translate(-2px,1px)}
-      75%{transform:translate(1px,2px)}
+      20%{transform:translate(-2px,1px)}
+      40%{transform:translate(2px,-1px)}
+      60%{transform:translate(-3px,0px)}
+      80%{transform:translate(3px,2px)}
       100%{transform:translate(0,0)}
     }
 
-    /* ---- Evidence icons ---- */
-    .evidence{
-      width:76px; height:76px;
-      border-radius:999px;
-      border:1px solid rgba(255,255,255,.10);
-      background: radial-gradient(circle at 30% 25%, rgba(0,240,255,.18), rgba(0,0,0,.35) 55%, rgba(0,0,0,.65));
-      box-shadow: 0 14px 44px rgba(0,0,0,.6);
-      transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
-      position:relative;
-      overflow:hidden;
-      isolation:isolate;
+    .glitchFilter{
+      filter: contrast(140%) saturate(160%) hue-rotate(18deg);
     }
-    .evidence::before{
-      content:"";
-      position:absolute; inset:-2px;
-      background: conic-gradient(from 180deg, rgba(0,240,255,.14), rgba(255,0,60,.12), rgba(109,40,217,.16), rgba(57,255,20,.14), rgba(0,240,255,.14));
-      filter: blur(10px);
-      opacity:.25;
-      z-index:0;
-    }
-    .evidence:hover{
-      transform: scale(1.06);
-      box-shadow: 0 16px 66px rgba(0,0,0,.72), 0 0 40px rgba(0,240,255,.10);
-      filter: brightness(1.08);
-    }
-    .evidence i{position:relative; z-index:1;}
 
-    /* ---- Flash transition ---- */
-    .flashWhite{
-      position:fixed; inset:0;
-      z-index:80;
-      background:white;
-      opacity:0;
+    .colorBlock{
+      position:fixed;
       pointer-events:none;
+      mix-blend-mode:difference;
+      opacity:.9;
+      z-index: 75;
+      border-radius: 10px;
+      filter: blur(.2px);
+      animation: blockPop .55s ease-out forwards;
     }
-    .flashWhite.show{ animation: flash .55s ease; }
-    @keyframes flash{
-      0%{opacity:0}
-      12%{opacity:1}
-      100%{opacity:0}
+    @keyframes blockPop{
+      0%{transform:scale(.85) rotate(-2deg); opacity:.0}
+      20%{opacity:.95}
+      100%{transform:scale(1.05) rotate(3deg); opacity:0}
     }
 
-    /* ---- System toast ---- */
+    /* ===== System Toast ===== */
     .toast{
       position:fixed;
-      left:50%;
-      bottom:22px;
+      left:50%; top:18%;
       transform:translateX(-50%);
-      z-index:90;
-      border:1px solid rgba(255,0,60,.35);
-      background: rgba(0,0,0,.72);
-      box-shadow: 0 20px 80px rgba(0,0,0,.7);
+      z-index: 90;
+      width:min(680px, 92vw);
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(0,0,0,.62);
       backdrop-filter: blur(10px);
-      padding:12px 14px;
-      min-width:min(560px, calc(100vw - 28px));
+      box-shadow: 0 0 0 1px rgba(255,0,60,.12), 0 0 40px rgba(255,0,60,.12);
+      padding: 14px 16px;
       opacity:0;
       pointer-events:none;
+      transition: opacity .2s ease, transform .2s ease;
     }
-    .toast.show{ animation: toastIn 2.2s ease forwards; }
-    @keyframes toastIn{
-      0%{opacity:0; transform:translateX(-50%) translateY(18px)}
-      15%{opacity:1; transform:translateX(-50%) translateY(0)}
-      80%{opacity:1}
-      100%{opacity:0; transform:translateX(-50%) translateY(10px)}
+    .toast.on{
+      opacity:1;
+      transform:translateX(-50%) translateY(0);
     }
 
-    /* ---- Destruction: shake ---- */
-    .shakeHard{
-      animation: shake .12s infinite;
-    }
-    @keyframes shake{
-      0%{transform:translate(0,0) rotate(0deg)}
-      20%{transform:translate(2px,-1px) rotate(.2deg)}
-      40%{transform:translate(-3px,2px) rotate(-.25deg)}
-      60%{transform:translate(3px,1px) rotate(.25deg)}
-      80%{transform:translate(-2px,-2px) rotate(-.2deg)}
-      100%{transform:translate(0,0) rotate(0deg)}
-    }
-
-    /* ---- Destruction: shattered clip path applied to #app ---- */
-    .shatter{
-      transition: clip-path .06s steps(1);
-      will-change: clip-path;
-    }
-
-    /* ---- Neon blocks (difference) ---- */
-    .bomb{
-      position:fixed;
-      z-index:75;
-      mix-blend-mode:difference;
-      pointer-events:none;
-      border-radius: 10px;
-      filter: saturate(2) contrast(1.35);
-      animation: bombPop .5s ease-out forwards;
-    }
-    @keyframes bombPop{
-      0%{opacity:0; transform:scale(.85) rotate(-2deg)}
-      15%{opacity:1}
-      100%{opacity:0; transform:scale(1.05) rotate(2deg)}
-    }
-
-    /* ---- BSOD ---- */
+    /* ===== BSOD ===== */
     .bsod{
-      position:fixed; inset:0;
-      z-index:100;
-      background: #0037DA;
-      color:#fff;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      background: #0b2fff;
+      color: #eaf0ff;
+      font-family: "Courier Prime", monospace;
+      min-height:100vh;
       display:flex;
-      align-items:center;
+      align-items:flex-start;
       justify-content:center;
-      padding: 28px;
+      padding: 7vh 5vw;
     }
-    .bsodBox{
-      max-width: 920px;
-      width: 100%;
-      line-height:1.55;
-      font-size: 16px;
-    }
-    .bsod h1{
-      font-size: 54px;
-      font-weight:700;
-      margin:0 0 18px 0;
-      letter-spacing:.02em;
-    }
-    .bsod .code{
-      margin-top:18px;
-      padding: 10px 12px;
-      background: rgba(255,255,255,.14);
-      border: 1px solid rgba(255,255,255,.25);
-      display:inline-block;
+    .bsod pre{
+      max-width: 980px;
+      white-space: pre-wrap;
+      line-height: 1.35;
+      font-size: 15px;
+      text-shadow: 0 0 1px rgba(255,255,255,.25);
     }
 
-    /* Accessibility-ish: reduce motion */
-    @media (prefers-reduced-motion: reduce){
-      *{animation:none!important; transition:none!important;}
-      .noise,.scanlines,.vignette{display:none;}
+    /* ===== Utility: subtle separators ===== */
+    .hrNeon{
+      height:1px;
+      background: linear-gradient(90deg, rgba(0,240,255,0), rgba(0,240,255,.35), rgba(255,0,60,.22), rgba(0,240,255,0));
+      opacity:.7;
+    }
+
+    /* Accessibility */
+    button:focus-visible{
+      outline: 2px solid rgba(0,240,255,.55);
+      outline-offset: 2px;
     }
   </style>
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            bg: "#050505",
-            violet: "#6D28D9",
-            cyan: "#00F0FF",
-            pink: "#FF003C",
-            green: "#39FF14",
-          }
-        }
-      }
-    }
-  </script>
 </head>
 
-<body class="bg-bg">
-  <!-- Overlays -->
-  <div class="noise"></div>
-  <div class="scanlines"></div>
-  <div class="vignette"></div>
+<body class="atmo">
+  <div id="flash" class="flash"></div>
 
-  <!-- Cursor FX -->
-  <div id="cursorDot" class="cursorDot hidden md:block"></div>
-  <div id="cursorTrail" class="cursorTrail hidden md:block"></div>
+  <!-- Mouse trail container -->
+  <div id="trailLayer" aria-hidden="true"></div>
 
-  <!-- Flash -->
-  <div id="flash" class="flashWhite"></div>
-
-  <!-- Toast -->
-  <div id="toast" class="toast">
-    <div class="flex items-start gap-3">
-      <div class="mt-0.5">
-        <i class="fa-solid fa-triangle-exclamation text-pink"></i>
-      </div>
-      <div>
-        <div class="text-[12px] tracking-[.25em] text-pink/90 titleFont">SYSTEM ALERT</div>
-        <div id="toastText" class="text-sm text-white/90 mt-1"></div>
-      </div>
-    </div>
-  </div>
-
-  <main id="app" class="min-h-screen">
+  <!-- APP WRAPPER (we apply clip-path during destruction) -->
+  <div id="app" class="crt min-h-screen">
     <!-- INTRO / LOCK SCREEN -->
-    <section id="intro" class="min-h-screen flex items-center justify-center relative px-6">
-      <!-- REC -->
-      <div class="absolute left-5 top-5 flex items-center gap-2 text-xs tracking-[.35em] text-white/75">
-        <span class="inline-flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-pink shadow-[0_0_18px_rgba(255,0,60,.6)] blink"></span>
-          <span class="titleFont">REC</span>
-        </span>
-        <span class="text-white/25">|</span>
-        <span class="text-white/40">CAM-06</span>
+    <section id="intro" class="min-h-screen flex flex-col">
+      <div class="p-5 flex items-center justify-between">
+        <div class="rec">
+          <span class="recDot"></span>
+          <span>REC</span>
+        </div>
+        <div class="text-xs tracking-[.22em] text-white/40 select-none">
+          CAM-06 · NIGHT VISION OFF · AUDIO MONITORING ON
+        </div>
       </div>
 
-      <div class="max-w-3xl w-full text-center">
-        <div class="titleFont text-[56px] sm:text-[78px] md:text-[96px] text-white leading-none glitch"
-             data-text="ROOM 6">
-          ROOM 6
-        </div>
+      <div class="flex-1 grid place-items-center px-6">
+        <div class="text-center select-none">
+          <div class="mb-4">
+            <div class="text-[72px] sm:text-[92px] md:text-[112px] leading-none font-bold crtGlow glitch"
+                 data-text="ROOM 6">ROOM 6</div>
+            <div class="mt-3 text-sm tracking-[.28em] text-white/45">
+              第 6 号观察室 · Room 6 Observation
+            </div>
+          </div>
 
-        <div class="mt-6 text-white/70 text-sm sm:text-base">
-          <span class="caret" id="typeTarget"></span>
-        </div>
+          <div class="mt-7 text-base sm:text-lg text-white/75">
+            <span id="typewriter"></span><span class="typeCursor">&nbsp;</span>
+          </div>
 
-        <div class="mt-10 flex justify-center">
-          <button id="initBtn"
-            class="neonBtn px-6 py-3 rounded-lg uppercase tracking-[.22em] text-cyan/90 titleFont text-sm sm:text-base">
-            INITIALIZE OBSERVATION
-          </button>
+          <div class="mt-10">
+            <button id="initBtn"
+              class="neonBtn px-6 py-3 rounded-md text-sm tracking-[.22em] uppercase text-white/85">
+              INITIALIZE OBSERVATION
+            </button>
+            <div class="mt-4 text-xs text-white/35 tracking-[.18em]">
+              ACCESS LEVEL: R6 · SUBJECTS LOCKED · EVIDENCE SEALED
+            </div>
+          </div>
         </div>
+      </div>
 
-        <div class="mt-10 text-[12px] text-white/35 tracking-[.18em]">
-          第 6 号观察室 · 信号加密 · 低生活高科技 · 录制中
+      <div class="pb-6 px-6">
+        <div class="hrNeon mb-4"></div>
+        <div class="text-xs text-white/35 tracking-[.14em] flex flex-wrap gap-x-6 gap-y-2">
+          <span><i class="fa-solid fa-satellite-dish mr-2 text-cyan-300/70"></i>Signal: 62%</span>
+          <span><i class="fa-solid fa-eye mr-2 text-purple-300/70"></i>Observer: ACTIVE</span>
+          <span><i class="fa-solid fa-shield-halved mr-2 text-pink-300/70"></i>Protocol: PSYCH-LOCK</span>
         </div>
       </div>
     </section>
 
     <!-- MAIN INTERFACE -->
-    <section id="mainUI" class="hidden min-h-screen px-6 pb-28">
-      <!-- Header -->
-      <header class="pt-6">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <section id="main" class="hidden min-h-screen">
+      <!-- HEADER -->
+      <header class="sticky top-0 z-40 px-5 py-4 border-b border-white/10 bg-black/55 backdrop-blur-md">
+        <div class="flex items-center justify-between gap-4">
           <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-xl border border-white/10 bg-white/5 flex items-center justify-center shadow-[0_10px_40px_rgba(0,0,0,.55)]">
-              <span class="titleFont text-white tracking-[.2em]">R6</span>
+            <div class="w-10 h-10 rounded-md grid place-items-center glass">
+              <span class="font-bold tracking-[.18em] text-white/85">R6</span>
             </div>
-
             <div>
-              <div class="titleFont tracking-[.25em] text-white/90">ROOM 6 OBSERVATION</div>
-              <div class="text-xs mt-1 flex items-center gap-2">
-                <span class="inline-flex items-center gap-2 text-green/90">
-                  <span class="w-2 h-2 rounded-full bg-green shadow-[0_0_18px_rgba(57,255,20,.55)]"></span>
+              <div class="font-bold tracking-[.2em] text-white/80">SYSTEM STATUS</div>
+              <div class="text-xs text-white/50 tracking-[.16em] flex items-center gap-2">
+                <span class="inline-flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-[var(--green)] shadow-[0_0_10px_rgba(57,255,20,.35)]"></span>
                   ONLINE
                 </span>
-                <span class="text-white/20">/</span>
-                <span class="text-white/55">SYNC: 06.06.06</span>
+                <span class="text-white/25">|</span>
+                <span>RDF: ACTIVE</span>
               </div>
             </div>
           </div>
 
-          <div class="ticker rounded-lg px-3 py-2">
-            <div class="text-xs titleFont tracking-[.24em] text-pink/90">
-              WARNING: REALITY DISTORTION FIELD ACTIVE — WARNING: REALITY DISTORTION FIELD ACTIVE —
+          <div class="hidden md:block w-[46%]">
+            <div class="marquee glass rounded-md px-3 py-2">
+              <span>WARNING: REALITY DISTORTION FIELD ACTIVE · WARNING: REALITY DISTORTION FIELD ACTIVE · WARNING: REALITY DISTORTION FIELD ACTIVE ·</span>
             </div>
+          </div>
+
+          <div class="text-xs tracking-[.22em] text-white/45">
+            <i class="fa-solid fa-terminal mr-2 text-cyan-300/70"></i>OBSERVATION MODE
           </div>
         </div>
       </header>
 
-      <!-- Grid -->
-      <section class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Subjects -->
-        <div class="lg:col-span-8">
-          <div class="flex items-end justify-between gap-3">
+      <main class="px-5 py-8 max-w-6xl mx-auto">
+        <!-- SUBJECTS GRID -->
+        <section class="mb-10">
+          <div class="flex items-end justify-between flex-wrap gap-3">
             <div>
-              <div class="titleFont tracking-[.25em] text-white/90">SUBJECTS</div>
-              <div class="text-xs text-white/45 mt-1">7 个目标 · 悬停解锁档案 · 记录并不等于理解</div>
+              <div class="text-sm tracking-[.28em] text-white/50">SUBJECTS</div>
+              <h2 class="text-2xl sm:text-3xl font-bold tracking-[.18em] crtGlow" style="font-family:Oswald, sans-serif;">
+                观察对象矩阵
+              </h2>
             </div>
-            <div class="text-xs text-white/40 flex items-center gap-2">
-              <i class="fa-solid fa-eye text-cyan/80"></i>
-              <span>OBS MODE: <span class="text-white/70">PASSIVE</span></span>
-            </div>
-          </div>
-
-          <div id="subjectsGrid" class="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
-        </div>
-
-        <!-- Right panel -->
-        <aside class="lg:col-span-4 space-y-6">
-          <!-- Evidence -->
-          <div class="border border-white/10 bg-white/5 rounded-2xl p-5 shadow-[0_14px_56px_rgba(0,0,0,.55)]">
-            <div class="flex items-center justify-between">
-              <div class="titleFont tracking-[.25em] text-white/90">EVIDENCE</div>
-              <div class="text-xs text-white/40">3 items</div>
-            </div>
-            <div class="mt-4 flex items-center gap-4">
-              <button class="evidence flex items-center justify-center" data-ev="PILLS">
-                <i class="fa-solid fa-pills text-cyan text-2xl"></i>
-              </button>
-              <button class="evidence flex items-center justify-center" data-ev="GUITAR">
-                <i class="fa-solid fa-guitar text-violet text-2xl"></i>
-              </button>
-              <button class="evidence flex items-center justify-center" data-ev="CAKE">
-                <i class="fa-solid fa-cake-candles text-pink text-2xl"></i>
-              </button>
-            </div>
-            <div class="mt-4 text-xs text-white/45 leading-relaxed">
-              <span class="text-white/70">提示：</span>物证不会说谎——但观察者会。<br/>
-              悬停/点击图标可触发系统回声。
+            <div class="text-xs text-white/40 tracking-[.18em]">
+              HOVER TO REVEAL · DO NOT TRUST THE SILENCE
             </div>
           </div>
 
-          <!-- Voting -->
-          <div class="border border-white/10 bg-white/5 rounded-2xl p-5 shadow-[0_14px_56px_rgba(0,0,0,.55)]">
-            <div class="titleFont tracking-[.25em] text-white/90">WHO IS THE PSYCHO?</div>
-            <div class="text-xs text-white/45 mt-1">投票只是安慰剂。系统喜欢你做选择。</div>
+          <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="subjectsGrid"></div>
+        </section>
 
-            <div id="voteList" class="mt-4 grid grid-cols-2 gap-3"></div>
-
-            <div class="mt-4 text-xs text-white/40">
-              <i class="fa-solid fa-lock text-white/40 mr-2"></i>
-              投票结果将被归档至 <span class="text-cyan/80">R6/VOID</span>
+        <!-- EVIDENCE -->
+        <section class="mb-10">
+          <div class="flex items-end justify-between flex-wrap gap-3">
+            <div>
+              <div class="text-sm tracking-[.28em] text-white/50">EVIDENCE</div>
+              <h2 class="text-2xl sm:text-3xl font-bold tracking-[.18em] crtGlow" style="font-family:Oswald, sans-serif;">
+                关键物证
+              </h2>
+            </div>
+            <div class="text-xs text-white/40 tracking-[.18em]">
+              SEALED CONTAINERS · TOUCH = TRACE
             </div>
           </div>
-        </aside>
-      </section>
 
-      <!-- Destruction Zone -->
-      <section class="mt-10 border border-pink/25 bg-pink/5 rounded-2xl p-6 shadow-[0_18px_80px_rgba(0,0,0,.65)]">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <div class="titleFont tracking-[.25em] text-pink/90">系统自毁程序</div>
-            <div class="text-xs text-white/50 mt-1 leading-relaxed">
-              此操作不可逆。将触发：抖动 / 乱码感染 / 屏幕碎裂 / 色块轰炸 / 终止现实。<br/>
-              <span class="text-white/65">你确定你想知道真相吗？</span>
+          <div class="mt-5 flex flex-wrap gap-4 items-center">
+            <div class="evidence" title="药丸 / Pills">
+              <i class="fa-solid fa-pills text-xl" style="color:var(--cyan)"></i>
+            </div>
+            <div class="evidence" title="吉他 / Guitar">
+              <i class="fa-solid fa-guitar text-xl" style="color:var(--purple)"></i>
+            </div>
+            <div class="evidence" title="蛋糕 / Cake">
+              <i class="fa-solid fa-cake-candles text-xl" style="color:var(--pink)"></i>
+            </div>
+
+            <div class="ml-2 text-xs text-white/45 tracking-[.16em] max-w-xl">
+              物证被标记为“高情绪污染源”。任何解释都会被系统判定为偏见。
             </div>
           </div>
-          <button id="destroyBtn" class="dangerBtn px-8 py-4 rounded-xl titleFont tracking-[.28em] text-white text-lg">
-            DESTROY
-          </button>
-        </div>
-      </section>
+        </section>
+
+        <!-- VOTING -->
+        <section class="mb-14">
+          <div class="flex items-end justify-between flex-wrap gap-3">
+            <div>
+              <div class="text-sm tracking-[.28em] text-white/50">VOTING</div>
+              <h2 class="text-2xl sm:text-3xl font-bold tracking-[.18em] crtGlow" style="font-family:Oswald, sans-serif;">
+                WHO IS THE PSYCHO?
+              </h2>
+            </div>
+            <div class="text-xs text-white/40 tracking-[.18em]">
+              CHOOSE ONE · LOSE REALITY
+            </div>
+          </div>
+
+          <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" id="voteButtons"></div>
+
+          <div class="mt-5 text-xs text-white/40 tracking-[.18em]">
+            提示：投票只是系统的镜子。镜子从不说谎——它只会放大你的影子。
+          </div>
+        </section>
+
+        <!-- DESTRUCTION ZONE -->
+        <section class="border border-red-500/25 bg-red-500/5 rounded-xl overflow-hidden">
+          <div class="px-5 py-4 flex items-center justify-between flex-wrap gap-3">
+            <div>
+              <div class="text-sm tracking-[.28em] text-red-200/70">DESTRUCTION ZONE</div>
+              <h2 class="text-2xl sm:text-3xl font-bold tracking-[.18em] text-red-100/90"
+                  style="font-family:Oswald, sans-serif;">
+                系统自毁程序
+              </h2>
+            </div>
+            <div class="text-xs text-red-100/60 tracking-[.18em]">
+              IRREVERSIBLE · MEMORY WIPE · GLASS BREAK
+            </div>
+          </div>
+
+          <div class="px-5 pb-6">
+            <div class="hrNeon mb-5" style="background:linear-gradient(90deg, rgba(255,0,60,0), rgba(255,0,60,.55), rgba(0,240,255,.18), rgba(255,0,60,0))"></div>
+            <div class="flex flex-col md:flex-row md:items-center gap-5 justify-between">
+              <div class="text-sm text-red-100/70 leading-relaxed max-w-2xl">
+                <span class="font-bold text-red-100/90">警告：</span>
+                触发后，观察室将进入“现实崩解模式”。所有文本将被污染，界面将被切割，颜色将以差值模式轰炸。
+                最终，你只会得到一个蓝色的、冷冰冰的结论。
+              </div>
+
+              <div class="flex items-center gap-3">
+                <div class="text-xs text-red-100/55 tracking-[.18em]">
+                  <div id="destroyStatus">STATUS: ARMED</div>
+                  <div class="mt-1 text-red-100/35">COUNTDOWN: <span id="destroyCountdown">—</span></div>
+                </div>
+                <button id="destroyBtn"
+                  class="px-8 py-4 rounded-lg font-bold tracking-[.26em] uppercase text-black"
+                  style="background: linear-gradient(90deg, rgba(255,0,60,.95), rgba(255,0,60,.65));
+                         box-shadow: 0 0 0 1px rgba(255,0,60,.35), 0 0 40px rgba(255,0,60,.22);">
+                  DESTROY
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="px-5 pb-10 max-w-6xl mx-auto text-xs text-white/35 tracking-[.18em]">
+        <div class="hrNeon mb-4"></div>
+        ROOM 6 · OBSERVER LOGGING ENABLED · “THE SYSTEM DOESN’T NEED TRUTH, IT NEEDS COMPLIANCE.”
+      </footer>
     </section>
-  </main>
+  </div>
+
+  <!-- Voting Toast -->
+  <div id="toast" class="toast">
+    <div class="flex items-start gap-3">
+      <div class="mt-1 text-pink-200/90">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <div>
+        <div class="text-sm tracking-[.2em] font-bold crtGlow glitch"
+             id="toastTitle" data-text="SYSTEM WARNING">SYSTEM WARNING</div>
+        <div id="toastMsg" class="mt-1 text-xs text-white/70 tracking-[.14em] leading-relaxed"></div>
+      </div>
+      <div class="ml-auto text-white/40 text-xs">R6</div>
+    </div>
+  </div>
 
   <script>
-    // ----------------------------
-    // Data
-    // ----------------------------
-    const SUBJECTS = [
-      { id:"S-01", role:"Driver", name:"马延龙", en:"Ben", trait:"暴躁", tags:["易怒","冲动","强势"], quote:"方向盘只是借口，失控才是本能。", icon:"fa-car-side" },
-      { id:"S-02", role:"Lawyer", name:"王一石", en:"Tom", trait:"诡辩", tags:["逻辑陷阱","操控叙事","狡黠"], quote:"真相不过是一份可修改的陈述。", icon:"fa-scale-balanced" },
-      { id:"S-03", role:"Teacher", name:"姚人瑜", en:"Shawn", trait:"迂腐", tags:["教条","刻板","自证"], quote:"规则不是为了你，是为了维持我。", icon:"fa-chalkboard-user" },
-      { id:"S-04", role:"Doctor", name:"俞欣妍", en:"Sam", trait:"冷漠", tags:["切割情绪","临床距离","冷静"], quote:"疼痛是数据，哭声只是噪音。", icon:"fa-user-doctor" },
-      { id:"S-05", role:"Journalist", name:"俞涵蕾", en:"Sunny", trait:"窥探", tags:["窥私","追踪","快感"], quote:"我不制造新闻，我只是把你拆开。", icon:"fa-microphone-lines" },
-      { id:"S-06", role:"PR", name:"曾以馨", en:"Lily", trait:"虚荣", tags:["包装","形象管理","上瘾"], quote:"被看见才算活着，别问代价。", icon:"fa-wand-magic-sparkles" },
-      // S-07 special (signal loss / glitch)
-      { id:"S-07", role:"Quiet", name:"朱傅瑶", en:"Icy", trait:"孤独", tags:["信号丢失
+    // =========================
+    // Data (fixed as requested)
+    // =========================
+    const subjects = [
+      { id:"S-01", role:"Driver", name:"马延龙 (Ben)", trait:"暴躁", tags:["短爆发","易怒","冲动"], quote:"“别挡路。”", icon:"fa-car-side" },
+      { id:"S-02", role:"Lawyer", name:"王一石 (Tom)", trait:"诡辩", tags:["逻辑陷阱","语言操控","自洽"], quote:"“真相是可以被重新定义的。”", icon:"fa-scale-balanced" },
+      { id:"S-03", role:"Teacher", name:"姚人瑜 (Shawn)", trait:"迂腐", tags:["规则崇拜","形式正确","道德自洁"], quote:"“秩序比温柔更可靠。”", icon:"fa-chalkboard-user" },
+      { id:"S-04", role:"Doctor", name:"俞欣妍 (Sam)", trait:"冷漠", tags:["临床距离","情绪麻醉","精准"], quote:"“疼痛只是数据。”", icon:"fa-stethoscope" },
+      { id:"S-05", role:"Journalist", name:"俞涵蕾 (Sunny)", trait:"窥探", tags:["窥视","拼贴真相","曝光欲"], quote:"“我只是在记录。”", icon:"fa-camera-retro" },
+      { id:"S-06", role:"PR", name:"曾以馨 (Lily)", trait:"虚荣", tags:["包装","流量","完美人设"], quote:"“你看到的，才是我。”", icon:"fa-wand-magic-sparkles" },
+      { id:"S-07", role:"Quiet", name:"朱傅瑶 (Icy)", trait:"孤独", tags:["静默","断联","自我封存"], quote:"“……（信号丢失）”", icon:"fa-signal" , special:"lost" }
+    ];
+
+    const neonPalette = ["#6D28D9","#00F0FF","#FF003C","#39FF14","#ffffff"];
+
+    // =========================
+    // Intro Typewriter
+    // =========================
+    const typeText = "在隐藏的人性中，谁都是疯子。";
+    const typeEl = document.getElementById("typewriter");
+
+    function typewriter(text, el, speed=65){
+      el.textContent = "";
+      let i = 0;
+      const t = setInterval(()=>{
+        el.textContent += text[i] || "";
+        i++;
+        if(i >= text.length) clearInterval(t);
+      }, speed);
+    }
+    typewriter(typeText, typeEl, 75);
+
+    // =========================
+    // Build Main UI
+    // =========================
+    const grid = document.getElementById("subjectsGrid");
+    const votes = document.getElementById("voteButtons");
+
+    function subjectCard(s){
+      const card = document.createElement("div");
+      card.className = `card glass rounded-xl p-4 ${s.special==="lost" ? "lost-signal" : ""}`;
+
+      card.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-xs tracking-[.22em] text-white/45">${s.id} · ${s.role.toUpperCase()}</div>
+            <div class="mt-2 flex items-center gap-3">
+              <div class="w-12 h-12 rounded-lg grid place-items-center border border-white/10 bg-white/5">
+                <i class="fa-solid ${s.icon} text-xl blurIcon" style="color:${s.special==="lost" ? "var(--cyan)" : "rgba(255,255,255,.78)"}"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="text-lg font-bold tracking-[.12em] text-white/75"
+                     style="font-family:Oswald, sans-serif;">
+                  ${s.id}
+                </div>
+                <div class="text-xs text-white/35 tracking-[.16em] truncate">MASKED IDENTITY</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-[10px] tracking-[.22em] text-white/35">
+            <i class="fa-solid fa-eye mr-1 text-cyan-300/60"></i> WATCH
+          </div>
+        </div>
+
+        <div class="meta mt-4">
+          <div class="hrNeon mb-3"></div>
+          <div class="text-sm text-white/80 tracking-[.12em]">
+            <span class="text-white/45">Name:</span> ${s.name}
+          </div>
+          <div class="mt-1 text-sm text-white/80 tracking-[.12em]">
+            <span class="text-white/45">Trait:</span>
+            <span style="color:${s.trait === "冷漠" ? "var(--cyan)" : s.trait === "虚荣" ? "var(--pink)" : s.trait === "孤独" ? "var(--purple)" : "var(--green)"}">${s.trait}</span>
+          </div>
+          <div class="mt-2 flex flex-wrap gap-2">
+            ${s.tags.map(t=>`<span class="px-2 py-1 rounded-md text-[11px] tracking-[.14em] border border-white/10 bg-white/5 text-white/60">${t}</span>`).join("")}
+          </div>
+          <div class="mt-3 text-xs text-white/55 tracking-[.12em] leading-relaxed">
+            <span class="text-white/35">Quote:</span> ${s.quote}
+          </div>
+        </div>
+      `;
+
+      return card;
+    }
+
+    function voteButton(s){
+      const btn = document.createElement("button");
+      btn.className = "neonBtn w-full rounded-lg px-4 py-3 text-left";
+      btn.innerHTML = `
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs tracking-[.22em] text-white/45">${s.id}</div>
+            <div class="mt-1 font-bold tracking-[.12em] text-white/80" style="font-family:Oswald, sans-serif;">
+              ${s.name}
+            </div>
+          </div>
+          <div class="text-white/50">
+            <i class="fa-solid fa-hand-pointer"></i>
+          </div>
+        </div>
+      `;
+      btn.addEventListener("click", ()=>{
+        systemToast(`VOTE REGISTERED: ${s.id}`, "WE ARE ALL MAD HERE");
+      });
+      return btn;
+    }
+
+    subjects.forEach(s => grid.appendChild(subjectCard(s)));
+    subjects.forEach(s => votes.appendChild(voteButton(s)));
+
+    // =========================
+    // Toast
+    // =========================
+    const toast = document.getElementById("toast");
+    const toastTitle = document.getElementById("toastTitle");
+    const toastMsg = document.getElementById("toastMsg");
+    let toastTimer = null;
+
+    function systemToast(title, msg){
+      toastTitle.textContent = title;
+      toastTitle.setAttribute("data-text", title);
+      toastMsg.textContent = msg;
+
+      toast.classList.add("on");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=>toast.classList.remove("on"), 1500);
+    }
+
+    // =========================
+    // Initialize transition
+    // =========================
+    const initBtn = document.getElementById("initBtn");
+    const intro = document.getElementById("intro");
+    const main = document.getElementById("main");
+    const flash = document.getElementById("flash");
+
+    initBtn.addEventListener("click", ()=>{
+      flash.classList.add("on");
+      setTimeout(()=>{
+        intro.classList.add("hidden");
+        main.classList.remove("hidden");
+        flash.classList.remove("on");
+        systemToast("SYSTEM", "OBSERVATION LINK ESTABLISHED");
+      }, 240);
+    });
+
+    // =========================
+    // Mouse trail (difference blend)
+    // =========================
+    const trailLayer = document.getElementById("trailLayer");
+    const trail = [];
+    const TRAIL_COUNT = 14;
+
+    for(let i=0;i<TRAIL_COUNT;i++){
+      const d = document.createElement("div");
+      d.className = "trailDot";
+      d.style.opacity = (1 - i/TRAIL_COUNT) * 0.9;
+      d.style.width = (14 - i*0.6) + "px";
+      d.style.height = (14 - i*0.6) + "px";
+      d.style.filter = `blur(${Math.max(0, i*0.06)}px)`;
+      trailLayer.appendChild(d);
+      trail.push({el:d, x: window.innerWidth/2, y: window.innerHeight/2, vx:0, vy:0});
+    }
+
+    let mouseX = window.innerWidth/2, mouseY = window.innerHeight/2;
+    window.addEventListener("mousemove", (e)=>{
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+    }, {passive:true});
+
+    function animateTrail(){
+      let x = mouseX, y = mouseY;
+      for(let i=0;i<trail.length;i++){
+        const p = trail[i];
+        // smooth follow
+        p.x += (x - p.x) * (0.22 - i*0.008);
+        p.y += (y - p.y) * (0.22 - i*0.008);
+        p.el.style.left = p.x + "px";
+        p.el.style.top  = p.y + "px";
+        x = p.x; y = p.y;
+      }
+      requestAnimationFrame(animateTrail);
+    }
+    animateTrail();
+
+    // =========================
+    // Destruction Zone
+    // =========================
+    const destroyBtn = document.getElementById("destroyBtn");
+    const destroyStatus = document.getElementById("destroyStatus");
+    const destroyCountdown = document.getElementById("destroyCountdown");
+    const app = document.getElementById("app");
+
+    let destroying = false;
+
+    // Zalgo / corruption helpers
+    const blocks = ["░","▒","▓","█","▚","▞","▙","▟","▛","▜","╳","╱","╲","⟟","⟂","⧖","⧗"];
+    const combining = [
+      "\u0300","\u0301","\u0302","\u0303","\u0304","\u0305","\u0306","\u0307","\u0308",
+      "\u030A","\u030B","\u030C","\u030D","\u030E","\u0310","\u0311","\u0312","\u0313",
+      "\u0314","\u0315","\u031B","\u033D","\u033E","\u033F","\u0342","\u0343","\u0344",
+      "\u034A","\u034B","\u034C","\u0350","\u0351","\u0352","\u0353","\u0354","\u0355"
+    ];
+
+    function corruptString(str, intensity=0.35){
+      let out = "";
+      for(const ch of str){
+        if(ch === " "){ out += " "; continue; }
+        const r = Math.random();
+        if(r < intensity){
+          // sometimes replace with blocks
+          if(Math.random() < 0.45){
+            out += blocks[(Math.random()*blocks.length)|0];
+          }else{
+            out += ch;
+          }
+          // add combining marks
+          const add = 1 + ((Math.random()*5)|0);
+          for(let k=0;k<add;k++) out += combining[(Math.random()*combining.length)|0];
+        }else{
+          out += ch;
+        }
+      }
+      return out;
+    }
+
+    // Random clip-path polygon (glass shatter-ish)
+    function randomClipPath(){
+      const pts = [];
+      const n = 7 + ((Math.random()*6)|0);
+      for(let i=0;i<n;i++){
+        const x = (Math.random()*100).toFixed(1);
+        const y = (Math.random()*100).toFixed(1);
+        pts.push(`${x}% ${y}%`);
+      }
+      // Ensure it covers corners occasionally
+      pts.push("0% 0%","100% 0%","100% 100%","0% 100%");
+      // shuffle a bit
+      pts.sort(()=>Math.random()-0.5);
+      return `polygon(${pts.slice(0, Math.min(14, pts.length)).join(",")})`;
+    }
+
+    // Color block bombardment
+    function spawnBlock(){
+      const b = document.createElement("div");
+      b.className = "colorBlock";
+      const w = 60 + Math.random()*260;
+      const h = 40 + Math.random()*200;
+      b.style.width = w + "px";
+      b.style.height = h + "px";
+      b.style.left = (Math.random()*(window.innerWidth - w)) + "px";
+      b.style.top  = (Math.random()*(window.innerHeight - h)) + "px";
+      b.style.background = neonPalette[(Math.random()*neonPalette.length)|0];
+      b.style.transform = `rotate(${(Math.random()*12-6).toFixed(1)}deg) scale(.9)`;
+      document.body.appendChild(b);
+      setTimeout(()=>b.remove(), 700);
+    }
+
+    // Corrupt visible text nodes (lightweight)
+    function corruptDOMPass(intensity){
+      const walker = document.createTreeWalker(app, NodeFilter.SHOW_TEXT, {
+        acceptNode(node){
+          const p = node.parentElement;
+          if(!p) return NodeFilter.FILTER_REJECT;
+          if(p.closest("script, style")) return NodeFilter.FILTER_REJECT;
+          const text = node.nodeValue || "";
+          if(!text.trim()) return NodeFilter.FILTER_REJECT;
+          // avoid massive corruption of some tiny UI parts
+          if(text.length < 2) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+
+      let count = 0;
+      while(walker.nextNode() && count < 60){
+        const n = walker.currentNode;
+        const orig = n.nodeValue;
+        // store original once
+        if(!n.__orig) n.__orig = orig;
+        n.nodeValue = corruptString(n.__orig, intensity);
+        count++;
+      }
+    }
+
+    function bsod(){
+      document.body.className = "";
+      document.body.innerHTML = `
+        <div class="bsod">
+          <pre>
+A problem has been detected and Room 6 has been shut down to prevent damage to your mind.
+
+If this is the first time you've seen this Stop error screen, restart your perception.
+If this screen appears again, follow these steps:
+
+Check to make sure any new memories are properly installed.
+If problems continue, disable or remove any newly installed emotions.
+
+Technical information:
+
+*** STOP: 0x000000R6 (0xDEAD6F00, 0x00000006, 0x0000C0DE, 0xB16B00B5)
+
+Beginning dump of consciousness...
+Memory dump complete.
+
+ROOM 6 OBSERVATION has encountered a fatal exception.
+          </pre>
+        </div>
+      `;
+    }
+
+    destroyBtn.addEventListener("click", ()=>{
+      if(destroying) return;
+      destroying = true;
+
+      destroyBtn.disabled = true;
+      destroyBtn.style.opacity = "0.85";
+      destroyBtn.style.filter = "grayscale(.1)";
+      destroyStatus.textContent = "STATUS: EXECUTING";
+      destroyCountdown.textContent = "—";
+
+      systemToast("R6 OVERRIDE", "SELF-DESTRUCT ARMED");
+
+      // 4-5 seconds accelerated loop
+      const totalMs = 4800;
+      const start = performance.now();
+
+      // Visual escalation
+      document.body.classList.add("shaking");
+      app.classList.add("glitchFilter");
+
+      let lastSpawn = 0;
+
+      function step(now){
+        const t = now - start;
+        const p = Math.min(1, t / totalMs);
+
+        // Countdown display (nonlinear, speeds up)
+        const remaining = Math.max(0, (1 - p) * 5);
+        destroyCountdown.textContent = remaining.toFixed(2) + "s";
+
+        // Increase corruption intensity
+        const intensity = 0.12 + p * 0.72;
+        corruptDOMPass(intensity);
+
+        // Random body clip-path to simulate shattering
+        if(Math.random() < (0.10 + p*0.55)){
+          app.style.clipPath = randomClipPath();
+        }
+
+        // Color block bombs (increase rate)
+        if(t - lastSpawn > (120 - p*90)){
+          const bursts = 1 + ((p*4)|0);
+          for(let i=0;i<bursts;i++) spawnBlock();
+          lastSpawn = t;
+        }
+
+        // Occasional flash-like glitch
+        if(Math.random() < (0.04 + p*0.18)){
+          flash.classList.add("on");
+          setTimeout(()=>flash.classList.remove("on"), 60 + Math.random()*60);
+        }
+
+        // End
+        if(p >= 1){
+          destroyCountdown.textContent = "0.00s";
+          document.body.classList.remove("shaking");
+          app.classList.remove("glitchFilter");
+          app.style.clipPath = "none";
+
+          // Hard cut -> BSOD
+          setTimeout(bsod, 220);
+          return;
+        }
+
+        requestAnimationFrame(step);
+      }
+
+      requestAnimationFrame(step);
+    });
+  </script>
+</body>
+</html>
